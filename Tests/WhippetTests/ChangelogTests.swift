@@ -115,7 +115,7 @@ struct ChangelogTests {
         #expect(whatsNew.pending() == nil)
     }
 
-    @Test func anUpdateOffersWhatsNewForAWeek() {
+    @Test func anUpdateOffersWhatsNewForADay() {
         let whatsNew = whatsNew()
         let start = Date(timeIntervalSince1970: 1_000_000)
         whatsNew.recordLaunch(of: "0.1.0", at: start)
@@ -123,7 +123,7 @@ struct ChangelogTests {
         #expect(whatsNew.pending(at: start) == nil)
 
         whatsNew.recordLaunch(of: "0.2.0", at: start)
-        #expect(whatsNew.pending(at: start.addingTimeInterval(6 * 24 * 60 * 60)) == "0.1.0")
+        #expect(whatsNew.pending(at: start.addingTimeInterval(WhatsNew.duration - 60)) == "0.1.0")
         #expect(whatsNew.pending(at: start.addingTimeInterval(WhatsNew.duration)) == nil)
     }
 
