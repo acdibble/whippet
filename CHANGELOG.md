@@ -5,6 +5,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Include Shortcuts in Settings › Cloud Sync syncs the hotkeys set in Settings › Shortcuts across your Macs, for
+  commands, quicklinks, extensions and apps. It's off by default, and the most recent change to each hotkey wins.
+
 ## [1.7.2] - 2026-11-18
 
 ### Changed

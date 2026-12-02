@@ -1921,6 +1921,16 @@
         }
       }
     },
+    "Include Shortcuts" : {
+      "localizations" : {
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "شامل میان‌برها"
+          }
+        }
+      }
+    },
     "Information" : {
       "localizations" : {
         "fa" : {
@@ -4007,6 +4017,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ماشین‌حساب شناور باز است"
+          }
+        }
+      }
+    },
+    "The hotkeys set in Settings › Shortcuts" : {
+      "localizations" : {
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "کلیدهای میان‌بری که در تنظیمات › میان‌برها تنظیم شده‌اند"
           }
         }
       }

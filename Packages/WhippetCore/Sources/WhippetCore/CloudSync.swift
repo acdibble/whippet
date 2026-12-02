@@ -2,7 +2,7 @@ import CloudKit
 import CryptoKit
 import GRDB
 
-/// Syncs clipboard and calculator history through the user's private CloudKit database with `CKSyncEngine`.
+/// Syncs clipboard and calculator history, quicklinks and, when chosen, hotkeys through the user's private CloudKit database with `CKSyncEngine`.
 /// Records are named by a keyed hash of their content, so the same text copied on two Macs becomes one record without
 /// the name revealing it. Every field is in `encryptedValues`, and images are encrypted before upload, so iCloud holds
 /// nothing readable without the key, which is itself end-to-end encrypted in the zone.
@@ -58,7 +58,18 @@ public final class CloudSync {
             UserDefaults.standard.set(includesImages, forKey: "cloudSyncIncludesImages")
             enqueueUnsyncedRecords()
             if includesImages, !oldValue {
-                Task { await fetchSkippedImages() }
+                Task { await fetchSkippedRecords(Self.isImage) }
+            }
+        }
+    }
+
+    /// Whether the hotkeys set in Settings › Shortcuts sync. Off by default, since each Mac may want its own.
+    public var includesHotkeys = UserDefaults.standard.bool(forKey: "cloudSyncIncludesHotkeys") {
+        didSet {
+            UserDefaults.standard.set(includesHotkeys, forKey: "cloudSyncIncludesHotkeys")
+            if includesHotkeys, !oldValue {
+                enqueueUnsyncedRecords()
+                Task { await fetchSkippedRecords { $0.recordType == Self.hotkeyType } }
             }
         }
     }
@@ -80,6 +91,7 @@ public final class CloudSync {
     private static let clipboardType = "Clip"
     private static let calculationType = "Calc"
     private static let quicklinkType = "Link"
+    private static let hotkeyType = "Key"
     private static let keyType = "SyncKey"
     private static let keyRecordID = CKRecord.ID(recordName: "sync-key", zoneID: zoneID)
 
@@ -142,10 +154,10 @@ public final class CloudSync {
         updatePendingChanges()
     }
 
-    /// Images that arrive while Include Images is off are dropped, and the engine's change token moves past them, so
-    /// turning it back on reads the whole zone once more for them. Their kind is encrypted, so CloudKit can't filter
-    /// them on the server.
-    private func fetchSkippedImages() async {
+    /// Images and hotkeys that arrive while Include Images or Include Shortcuts is off are dropped, and the engine's change
+    /// token moves past them, so turning it back on reads the whole zone once more for them. An image's kind is
+    /// encrypted, so CloudKit can't filter them on the server.
+    private func fetchSkippedRecords(_ isSkipped: (CKRecord) -> Bool) async {
         guard let engine else { return }
         status = .syncing
         var changeToken: CKServerChangeToken?
@@ -157,7 +169,7 @@ public final class CloudSync {
                 // Sync may have stopped or restarted meanwhile, which owns the status now.
                 guard self.engine === engine else { return }
                 for case .success(let modification) in changes.modificationResultsByID.values
-                where modification.record.encryptedValues["kind"] as? String == ClipboardKind.image.rawValue {
+                where isSkipped(modification.record) {
                     merge(modification.record)
                 }
                 changeToken = changes.changeToken
@@ -171,6 +183,10 @@ public final class CloudSync {
             status = .failed(error.localizedDescription)
         }
         updatePendingChanges()
+    }
+
+    private static func isImage(_ record: CKRecord) -> Bool {
+        record.encryptedValues["kind"] as? String == ClipboardKind.image.rawValue
     }
 
     /// Deletes the iCloud copy of everything and turns sync off; history on this Mac is kept.
@@ -260,7 +276,7 @@ public final class CloudSync {
 
     /// Queues everything changed or deleted on this Mac that hasn't reached iCloud, including while sync was off.
     private func enqueueUnsyncedRecords() {
-        if let items = try? store?.unsyncedItems(includeImages: includesImages) {
+        if let items = try? store?.unsyncedItems(includeImages: includesImages, includeHotkeys: includesHotkeys) {
             enqueue(items)
         }
         // After the saves, since naming an item that was copied again cancels its deletion.
@@ -374,6 +390,14 @@ public final class CloudSync {
         guard let store, let keys, let row = try? store.syncRow(recordName: recordID.recordName) else { return nil }
         if recordID.recordName.hasPrefix(SyncItem.clipboardPrefix) {
             return clipboardRecord(from: row, id: recordID, keys: keys, store: store)
+        }
+        if recordID.recordName.hasPrefix(SyncItem.hotkeyPrefix) {
+            guard includesHotkeys else { return nil }
+            let record = Self.makeRecord(type: Self.hotkeyType, id: recordID, systemFields: row["cloudSystemFields"])
+            record.encryptedValues["name"] = row["name"] as String
+            record.encryptedValues["shortcut"] = row["shortcut"] as String?
+            record.encryptedValues["updatedAt"] = row["updatedAt"] as Date
+            return record
         }
         if recordID.recordName.hasPrefix(SyncItem.quicklinkPrefix) {
             let record = Self.makeRecord(type: Self.quicklinkType, id: recordID, systemFields: row["cloudSystemFields"])
@@ -509,6 +533,18 @@ public final class CloudSync {
                     template: template,
                     appBundleID: values["appBundleID"] as? String,
                     createdAt: values["createdAt"] as? Date ?? .now,
+                    updatedAt: values["updatedAt"] as? Date ?? .distantPast,
+                    recordName: name,
+                    systemFields: systemFields
+                )
+            )
+        case Self.hotkeyType:
+            guard includesHotkeys, let hotkeyName = values["name"] as? String else { return }
+            item = .hotkey(name: hotkeyName)
+            isLocalAhead = try? store.mergeRemote(
+                RemoteHotkey(
+                    name: hotkeyName,
+                    shortcut: values["shortcut"] as? String,
                     updatedAt: values["updatedAt"] as? Date ?? .distantPast,
                     recordName: name,
                     systemFields: systemFields
@@ -684,6 +720,7 @@ private struct SyncKeys {
         case .clipboard(let contentHash): SyncItem.clipboardPrefix + code(for: contentHash)
         case .calculation(let key): SyncItem.calculationPrefix + code(for: key)
         case .quicklink(let uuid): SyncItem.quicklinkPrefix + code(for: uuid)
+        case .hotkey(let name): SyncItem.hotkeyPrefix + code(for: name)
         }
     }
 

@@ -551,7 +551,7 @@ public final class ClipboardStore: Sendable {
     }
 
     /// Items changed on this Mac since they last synced, which covers changes made while sync was off.
-    func unsyncedItems(includeImages: Bool) throws -> [SyncItem] {
+    func unsyncedItems(includeImages: Bool, includeHotkeys: Bool = false) throws -> [SyncItem] {
         try database.read { db in
             let hashes = try String.fetchAll(
                 db,
@@ -569,8 +569,12 @@ public final class ClipboardStore: Sendable {
                 db,
                 sql: "SELECT uuid FROM quicklink WHERE syncedAt IS NULL OR updatedAt > syncedAt"
             )
+            let hotkeys =
+                includeHotkeys
+                ? try String.fetchAll(db, sql: "SELECT name FROM hotkey WHERE syncedAt IS NULL OR updatedAt > syncedAt")
+                : []
             return hashes.map { .clipboard(contentHash: $0) } + keys.map { .calculation(key: $0) }
-                + quicklinks.map { .quicklink(uuid: $0) }
+                + quicklinks.map { .quicklink(uuid: $0) } + hotkeys.map { .hotkey(name: $0) }
         }
     }
 
@@ -602,6 +606,7 @@ public final class ClipboardStore: Sendable {
             try db.execute(sql: "UPDATE clipboard SET recordName = NULL, syncedAt = NULL, cloudSystemFields = NULL")
             try db.execute(sql: "UPDATE calculation SET recordName = NULL, syncedAt = NULL, cloudSystemFields = NULL")
             try db.execute(sql: "UPDATE quicklink SET recordName = NULL, syncedAt = NULL, cloudSystemFields = NULL")
+            try db.execute(sql: "UPDATE hotkey SET recordName = NULL, syncedAt = NULL, cloudSystemFields = NULL")
             try db.execute(sql: "DELETE FROM deletedRecord")
         }
     }
@@ -726,6 +731,62 @@ public final class ClipboardStore: Sendable {
             )
             guard let localUpdatedAt else { return false }
             return localUpdatedAt > quicklink.updatedAt
+        }
+    }
+
+    // MARK: - Hotkeys
+
+    /// The hotkey set for each name, nil where it was cleared.
+    public func hotkeys() throws -> [String: String?] {
+        try database.read { db in
+            let rows = try Row.fetchAll(db, sql: "SELECT name, shortcut FROM hotkey")
+            return Dictionary(uniqueKeysWithValues: rows.map { ($0["name"] as String, $0["shortcut"] as String?) })
+        }
+    }
+
+    /// Records the hotkey now set for a name, `nil` when it was cleared, and returns it for syncing when it changed.
+    /// One changed before this Mac kept track, such as when sync is first turned on, gets `updatedAt` of
+    /// `.distantPast`, so a hotkey set since on another Mac wins over it.
+    @discardableResult
+    public func saveHotkey(name: String, shortcut: String?, updatedAt: Date = .now) throws -> SyncItem? {
+        let changed = try database.write { db in
+            try db.execute(
+                sql: """
+                    INSERT INTO hotkey (name, shortcut, updatedAt) VALUES (?, ?, ?)
+                    ON CONFLICT(name) DO UPDATE SET shortcut = excluded.shortcut, updatedAt = excluded.updatedAt
+                    WHERE shortcut IS NOT excluded.shortcut
+                    """,
+                arguments: [name, shortcut, updatedAt]
+            )
+            return db.changesCount > 0
+        }
+        return changed ? .hotkey(name: name) : nil
+    }
+
+    /// Merges a hotkey from another Mac; the most recently changed side wins, and iCloud's on a tie, so two Macs that
+    /// both only had their hotkeys from before they kept track settle on one. Returns true when this Mac's copy is
+    /// newer and should be uploaded.
+    func mergeRemote(_ hotkey: RemoteHotkey) throws -> Bool {
+        try database.write { db in
+            let localUpdatedAt = try Date.fetchOne(
+                db, sql: "SELECT updatedAt FROM hotkey WHERE name = ?", arguments: [hotkey.name])
+            try db.execute(
+                sql: """
+                    INSERT INTO hotkey (name, shortcut, updatedAt, recordName, syncedAt, cloudSystemFields)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(name) DO UPDATE SET
+                        shortcut = CASE WHEN excluded.updatedAt >= updatedAt THEN excluded.shortcut ELSE shortcut END,
+                        updatedAt = MAX(updatedAt, excluded.updatedAt),
+                        recordName = excluded.recordName,
+                        syncedAt = excluded.syncedAt,
+                        cloudSystemFields = excluded.cloudSystemFields
+                    """,
+                arguments: [
+                    hotkey.name, hotkey.shortcut, hotkey.updatedAt, hotkey.recordName, Date.now, hotkey.systemFields,
+                ]
+            )
+            guard let localUpdatedAt else { return false }
+            return localUpdatedAt > hotkey.updatedAt
         }
     }
 
@@ -976,6 +1037,17 @@ public final class ClipboardStore: Sendable {
             try db.execute(
                 sql: "UPDATE clipboard SET text = NULL WHERE kind = 'image' AND text LIKE '%.photoslibrary/%'")
         }
+        // Added after 1.7.2. A cleared hotkey keeps its row, with no shortcut, so clearing it syncs like setting it.
+        migrator.registerMigration("addHotkeys") { db in
+            try db.create(table: "hotkey") { table in
+                table.primaryKey("name", .text)
+                table.column("shortcut", .text)
+                table.column("updatedAt", .datetime).notNull()
+                table.column("recordName", .text).unique()
+                table.column("syncedAt", .datetime)
+                table.column("cloudSystemFields", .blob)
+            }
+        }
         return migrator
     }
 }
@@ -1024,16 +1096,28 @@ public struct RemoteQuicklink: Sendable {
     let systemFields: Data
 }
 
+/// A hotkey as it arrived from another Mac, ready to merge.
+public struct RemoteHotkey: Sendable {
+    let name: String
+    let shortcut: String?
+    let updatedAt: Date
+    let recordName: String
+    let systemFields: Data
+}
+
 /// A row that syncs to iCloud, identified by its content on this Mac. Its iCloud record name is a keyed hash of this,
 /// so the name doesn't reveal the content.
 public enum SyncItem: Hashable, Sendable {
     case clipboard(contentHash: String)
     case calculation(key: String)
     case quicklink(uuid: String)
+    /// Keyed by the hotkey's name, such as `quicklink.<uuid>`, which is the same on every Mac.
+    case hotkey(name: String)
 
     static let clipboardPrefix = "clip-"
     static let calculationPrefix = "calc-"
     static let quicklinkPrefix = "link-"
+    static let hotkeyPrefix = "key-"
 }
 
 /// The table and row a sync item or iCloud record name refers to.
@@ -1047,6 +1131,7 @@ private struct SyncTarget {
         case .clipboard(let contentHash): self.init(table: "clipboard", keyColumn: "contentHash", key: contentHash)
         case .calculation(let key): self.init(table: "calculation", keyColumn: "syncKey", key: key)
         case .quicklink(let uuid): self.init(table: "quicklink", keyColumn: "uuid", key: uuid)
+        case .hotkey(let name): self.init(table: "hotkey", keyColumn: "name", key: name)
         }
     }
 
@@ -1055,6 +1140,7 @@ private struct SyncTarget {
             SyncItem.clipboardPrefix: "clipboard",
             SyncItem.calculationPrefix: "calculation",
             SyncItem.quicklinkPrefix: "quicklink",
+            SyncItem.hotkeyPrefix: "hotkey",
         ]
         guard let table = tables.first(where: { recordName.hasPrefix($0.key) })?.value else { return nil }
         self.init(table: table, keyColumn: "recordName", key: recordName)

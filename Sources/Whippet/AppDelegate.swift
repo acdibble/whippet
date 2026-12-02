@@ -20,6 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let feedbackStore = FeedbackStore()
     let settingsNavigation = SettingsNavigation()
     let quicklinks: Quicklinks
+    let hotkeys: SyncedHotkeys
     let featureFlags = FeatureFlags()
     /// What's turned on in Settings › Commands.
     let moduleSettings: ModuleSettings
@@ -38,6 +39,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             store: clipboard.store, directory: ClipboardStore.defaultDirectory,
             isAllowed: moduleSettings.isEnabled(.cloudSyncModule))
         quicklinks = Quicklinks(store: clipboard.store)
+        hotkeys = SyncedHotkeys(store: clipboard.store)
         model = LauncherModel(modules: moduleSettings, history: launchHistory)
         super.init()
     }
@@ -77,9 +79,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         clipboard.onLocalDelete = { [weak self] in self?.cloudSync.recordDeleted($0) }
         quicklinks.onLocalChange = { [weak self] in self?.cloudSync.recordChanged($0) }
         quicklinks.onLocalDelete = { [weak self] in self?.cloudSync.recordDeleted($0) }
+        hotkeys.onLocalChange = { [weak self] in self?.cloudSync.recordChanged($0) }
+        hotkeys.start()
         cloudSync.onRemoteChanges = { [weak self] in
             self?.clipboard.didMergeRemoteChanges()
             self?.quicklinks.reload()
+            self?.hotkeys.applyRemoteChanges()
         }
 
         model.onDismiss = { [weak self] in self?.dismissPanel() }

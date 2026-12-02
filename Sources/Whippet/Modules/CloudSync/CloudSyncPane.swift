@@ -18,6 +18,11 @@ struct CloudSyncPane: View {
                     Text("Copied images and their recognized text")
                 }
                 .disabled(!cloudSync.isEnabled)
+                Toggle(isOn: $cloudSync.includesHotkeys) {
+                    Text("Include Shortcuts")
+                    Text("The hotkeys set in Settings › Shortcuts")
+                }
+                .disabled(!cloudSync.isEnabled)
             } footer: {
                 Text(
                     "Everything that syncs is end-to-end encrypted, images included. Apple can see only how many items there are, their sizes and when they changed."
