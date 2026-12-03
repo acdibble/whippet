@@ -34,6 +34,7 @@ struct SettingsView: View {
     let extensions: ExtensionManager
     let featureFlags: FeatureFlags
     let moduleSettings: ModuleSettings
+    let menuBarIcon: MenuBarIcon
     /// Where the modules are. Each supplies its own pane and what it adds to the others, so Settings needs none of
     /// their services.
     let launcher: LauncherModel
@@ -67,7 +68,8 @@ struct SettingsView: View {
                     }
                 case .general:
                     GeneralPane(
-                        featureFlags: featureFlags, modules: moduleSettings, launcherModules: launcher.launcherModules)
+                        featureFlags: featureFlags, modules: moduleSettings, launcherModules: launcher.launcherModules,
+                        menuBarIcon: menuBarIcon)
                 case .commands:
                     CommandsPane(
                         modules: moduleSettings, launcherModules: launcher.launcherModules, extensions: extensions,
@@ -211,6 +213,7 @@ private struct GeneralPane: View {
     let featureFlags: FeatureFlags
     let modules: ModuleSettings
     let launcherModules: [any LauncherModule]
+    @Bindable var menuBarIcon: MenuBarIcon
     @State private var launchesAtLogin = LaunchAtLogin.isEnabled
     @State private var canPaste = Paster.isTrusted
     @State private var canCaptureScreen = ScreenCapture.isAllowed
@@ -224,6 +227,10 @@ private struct GeneralPane: View {
             Section {
                 Toggle("Open at Login", isOn: Binding(get: { launchesAtLogin }, set: { setLaunchAtLogin($0) }))
                 KeyboardShortcuts.Recorder("Whippet Hotkey", name: .togglePanel)
+                Toggle(isOn: $menuBarIcon.isShown) {
+                    Text("Show Whippet in Menu Bar")
+                    Text("Without it, open Whippet with its hotkey, or open the app again for Settings")
+                }
                 ForEach(moduleRows, id: \.id) { $0.view() }
             }
 

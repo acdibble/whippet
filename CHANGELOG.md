@@ -9,6 +9,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - Include Shortcuts in Settings › Cloud Sync syncs the hotkeys set in Settings › Shortcuts across your Macs, for
   commands, quicklinks, extensions and apps. It's off by default, and the most recent change to each hotkey wins.
+- Show Whippet in Menu Bar, in Settings › General, hides the menu bar icon. Whippet still opens with its hotkey, and
+  opening the app again from Finder or Spotlight opens Settings. ⌘-dragging the icon out of the menu bar turns it off
+  too.
 
 ## [1.7.2] - 2026-11-18
 

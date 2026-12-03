@@ -11,9 +11,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let clipboard: ClipboardHistory
     /// Created with the delegate because SwiftUI builds the Settings scene before the app finishes launching.
     let cloudSync: CloudSync
-    /// Set by `WhippetApp`, which is the only place SwiftUI's `openWindow` action is available.
+    /// Set by the launcher panel's view, through `WindowOpeners`, since SwiftUI's `openWindow` action is only
+    /// available inside a view.
     var openSettingsWindow: () -> Void = {}
     var openFeedbackWindow: () -> Void = {}
+    let menuBarIcon = MenuBarIcon()
 
     /// Launches from the panel and from hotkeys, which rank results and fill the Suggestions section.
     let launchHistory = LaunchHistory()
@@ -73,6 +75,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppAppearance.current.apply()
+        menuBarIcon.install(for: self)
         clipboard.start()
 
         clipboard.onLocalChange = { [weak self] in self?.cloudSync.recordChanged($0) }
@@ -97,7 +100,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         moduleSettings.locks = { [weak self] in self?.model.launcherModules.flatMap(\.activity) ?? [] }
         moduleSettings.onChange = { [weak self] in self?.applyModules() }
 
-        panel = LauncherPanel(rootView: SearchView(model: model))
+        panel = LauncherPanel(rootView: SearchView(model: model).modifier(WindowOpeners(appDelegate: self)))
         panel.delegate = self
         model.panel = panel
 
@@ -207,7 +210,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     ]
 
     /// The Dock icon only shows while a window is open, so clicking it brings back that window, such as Send Feedback,
-    /// and opens Settings only when nothing is open.
+    /// and opens Settings only when nothing is open. Opening Whippet again from Finder or Spotlight does the same,
+    /// which is the way into Settings while the menu bar icon is hidden.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         guard let openWindow else {
             showSettings()
@@ -384,6 +388,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let windowIDs = [SettingsView.windowID, FeedbackView.windowID]
         return NSApp.windows.first { window in
             window.isVisible && windowIDs.contains { window.identifier?.rawValue.hasPrefix($0) == true }
+        }
+    }
+}
+
+/// Hands SwiftUI's `openWindow` to the app delegate. It's on the launcher panel's view, which appears as Whippet
+/// launches even though the panel is hidden, so Settings opens whether or not the menu bar icon is shown.
+private struct WindowOpeners: ViewModifier {
+    let appDelegate: AppDelegate
+    @Environment(\.openWindow) private var openWindow
+
+    func body(content: Content) -> some View {
+        content.onAppear {
+            appDelegate.openSettingsWindow = { openWindow(id: SettingsView.windowID) }
+            appDelegate.openFeedbackWindow = { openWindow(id: FeedbackView.windowID) }
         }
     }
 }

@@ -3701,6 +3701,16 @@
         }
       }
     },
+    "Show Whippet in Menu Bar" : {
+      "localizations" : {
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نمایش Whippet در نوار منو"
+          }
+        }
+      }
+    },
     "Show in Finder" : {
       "localizations" : {
         "fa" : {
@@ -4727,6 +4737,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "مدیریت پنجره"
+          }
+        }
+      }
+    },
+    "Without it, open Whippet with its hotkey, or open the app again for Settings" : {
+      "localizations" : {
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بدون آن، Whippet را با کلید میان‌برش باز کنید، یا برای تنظیمات برنامه را دوباره باز کنید"
           }
         }
       }
