@@ -82,8 +82,8 @@ struct TimeCalculationTests {
     }
 
     @Test func aDateWithoutAYearIsTheNearestOneTheRightWay() throws {
-        // The detector reads dates against the real clock, so this uses it too.
-        let now = TimeCalculation.Context(timeZone: context.timeZone, locale: context.locale)
+        // The detector reads dates against the real clock, in the system's time zone, so this uses both too.
+        let now = TimeCalculation.Context(locale: context.locale)
         for input in [
             "time since dec 25", "time until oct 1", "time since jan 1", "days until monday", "days since friday",
         ] {
@@ -119,8 +119,9 @@ struct TimeCalculationTests {
     }
 
     @Test func addsToTodayAndTomorrow() throws {
-        // The detector reads these against the real clock, so this uses it too.
-        let now = TimeCalculation.Context(timeZone: context.timeZone, locale: context.locale)
+        // The detector reads these against the real clock, in the system's time zone, as the app's context does. So
+        // this uses both too: for an hour after midnight in Berlin, it's still yesterday on a runner in UTC.
+        let now = TimeCalculation.Context(locale: context.locale)
         let today = now.calendar.startOfDay(for: .now)
         let nextWeek = try #require(TimeCalculation.calculate("today + 1 week", context: now)?.value)
         #expect(nextWeek == now.calendar.date(byAdding: .weekOfYear, value: 1, to: today)!.timeIntervalSince1970)
