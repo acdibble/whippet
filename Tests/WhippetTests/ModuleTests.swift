@@ -213,6 +213,17 @@ final class ModuleTests {
     }
 
     /// Clipboard History is offered for what's typed, and opens its screen.
+    @Test func resetLauncherPositionLeavesThePanelOpen() throws {
+        install([WhippetModule(clipboard: clipboard)])
+
+        let command = try #require(host.root.commandItem(.resetLauncherPosition))
+        guard case .stay = try #require(host.ownActions(for: command).first).perform() else {
+            Issue.record("Reset Launcher Position closed the panel")
+            return
+        }
+        #expect(host.panelPositionResets == 1)
+    }
+
     @Test func clipboardHistoryOpensItsScreen() throws {
         install([ClipboardModule(clipboard: clipboard)])
 

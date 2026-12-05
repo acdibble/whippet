@@ -3281,6 +3281,26 @@
         }
       }
     },
+    "Reset Launcher Position" : {
+      "localizations" : {
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بازنشانی موقعیت لانچر"
+          }
+        }
+      }
+    },
+    "Reset Position" : {
+      "localizations" : {
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بازنشانی موقعیت"
+          }
+        }
+      }
+    },
     "Restart" : {
       "localizations" : {
         "fa" : {
@@ -3601,12 +3621,12 @@
         }
       }
     },
-    "Settings, what's new, and quitting." : {
+    "Settings, what's new, the launcher's position, and quitting." : {
       "localizations" : {
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تنظیمات، تازه‌ها و خروج."
+            "value" : "تنظیمات، تازه‌ها، موقعیت لانچر و خروج."
           }
         }
       }

@@ -5,6 +5,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Drag the launcher by its search bar or footer, or anywhere else after a long press, to move it, and it opens there
+  from then on, even after Whippet restarts. The Reset Launcher Position command puts it back in the middle of the
+  screen.
+
 ## [1.8.0] - 2026-12-03
 
 ### Added

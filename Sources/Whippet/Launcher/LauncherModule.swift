@@ -162,6 +162,8 @@ protocol ModuleHost: AnyObject {
     /// Closes the panel and brings Whippet to the front instead of handing focus back, for a window of the module's
     /// own such as a save panel, which would close the panel anyway by taking focus.
     func closePanelForWindow()
+    /// Opens the panel centred again from now on, forgetting where it was dragged to.
+    func resetPanelPosition()
     /// Sends pastes to `app` again, once the panel is opened again after such a window, when Whippet itself was in
     /// front.
     func restoreTarget(_ app: NSRunningApplication?)

@@ -65,10 +65,12 @@ struct SearchView: View {
             }
             .padding(.horizontal, 16)
             .frame(height: 56)
+            .windowDraggable()
 
             if let banner = model.banner {
                 Divider()
                 BannerRow(item: banner)
+                    .movesPanelOnLongPress()
             }
 
             // The bar and the footer keep their heights, and the content gets what's left between them, clipped to
@@ -82,11 +84,15 @@ struct SearchView: View {
                 }
                 .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
                 .clipped()
+                .movesPanelOnLongPress()
 
-                switch screen.footer {
-                case .actions(let badge, let primaryKeys): ActionsFooter(badge: badge, primaryKeys: primaryKeys)
-                case .custom(let view): view
+                Group {
+                    switch screen.footer {
+                    case .actions(let badge, let primaryKeys): ActionsFooter(badge: badge, primaryKeys: primaryKeys)
+                    case .custom(let view): view
+                    }
                 }
+                .windowDraggable()
             }
         }
         .frame(width: LauncherPanel.contentSize.width)
@@ -122,6 +128,56 @@ struct SearchView: View {
                 .focused($focus, equals: .input(index))
                 .onSubmit { model.activate() }
         }
+    }
+}
+
+extension View {
+    /// Drags the panel straight away from what isn't a field or a button, such as around the search field and between
+    /// the footer's actions.
+    func windowDraggable() -> some View {
+        contentShape(Rectangle())
+            .gesture(WindowDragGesture())
+    }
+
+    /// Drags the panel after a long press, where a drag straight away would be a missed click, such as on a row.
+    func movesPanelOnLongPress() -> some View {
+        modifier(LongPressMovesPanel())
+    }
+}
+
+/// A long press then a drag moves the panel. It comes before the views' own gestures, so a row isn't also clicked
+/// when it's let go, and a quick click, which ends the long press early, goes on to them as before.
+private struct LongPressMovesPanel: ViewModifier {
+    @Environment(LauncherModel.self) private var model
+    /// Reset however the gesture ends, even when it's cancelled, which lets go of the panel.
+    @GestureState private var isMoving = false
+
+    func body(content: Content) -> some View {
+        content
+            .contentShape(Rectangle())
+            .highPriorityGesture(
+                LongPressGesture(minimumDuration: LauncherPanel.longPressDuration)
+                    .sequenced(before: DragGesture(minimumDistance: 0))
+                    .updating($isMoving) { value, isMoving, _ in
+                        if case .second(true, _) = value {
+                            isMoving = true
+                        }
+                    }
+                    .onChanged { value in
+                        if case .second(true, _) = value {
+                            panel?.followPointer()
+                        }
+                    }
+            )
+            .onChange(of: isMoving) { _, isMoving in
+                if !isMoving {
+                    panel?.stopFollowingPointer()
+                }
+            }
+    }
+
+    private var panel: LauncherPanel? {
+        model.panel as? LauncherPanel
     }
 }
 

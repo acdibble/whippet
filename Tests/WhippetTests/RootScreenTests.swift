@@ -32,6 +32,8 @@ final class FakeHost: ModuleHost {
     var panelWindowNumber: Int?
     func dismiss() { dismissals += 1 }
     func closePanelForWindow() { dismissals += 1 }
+    private(set) var panelPositionResets = 0
+    func resetPanelPosition() { panelPositionResets += 1 }
     func restoreTarget(_ app: NSRunningApplication?) {
         targetApp = app
         targetWindow = nil

@@ -4,7 +4,7 @@ extension ModuleManifest {
     static let whippet = ModuleManifest(
         id: "whippet",
         title: String(localized: "Whippet"),
-        summary: String(localized: "Settings, what's new, and quitting."),
+        summary: String(localized: "Settings, what's new, the launcher's position, and quitting."),
         icon: "gearshape",
         tint: .gray,
         commands: [
@@ -15,6 +15,9 @@ extension ModuleManifest {
             ModuleCommand(
                 id: "share-whippet", title: String(localized: "Share Whippet with a Friend"),
                 icon: "square.and.arrow.up"),
+            ModuleCommand(
+                id: "reset-launcher-position", title: String(localized: "Reset Launcher Position"),
+                icon: "arrow.up.and.down.and.arrow.left.and.right"),
             ModuleCommand(id: "quit", title: String(localized: "Quit Whippet"), icon: "power", isRequired: true),
         ],
         features: [
@@ -30,6 +33,7 @@ extension ModuleRef {
     static let settings = ModuleManifest.whippet.ref("settings")
     static let changelog = ModuleManifest.whippet.ref("changelog")
     static let shareWhippet = ModuleManifest.whippet.ref("share-whippet")
+    static let resetLauncherPosition = ModuleManifest.whippet.ref("reset-launcher-position")
     static let quit = ModuleManifest.whippet.ref("quit")
     static let whatsNew = ModuleManifest.whippet.ref("whats-new")
 }

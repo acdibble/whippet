@@ -210,6 +210,10 @@ final class LauncherModel: ModuleHost {
         NSApp.activate(ignoringOtherApps: true)
     }
 
+    func resetPanelPosition() {
+        (panel as? LauncherPanel)?.resetPosition()
+    }
+
     func restoreTarget(_ app: NSRunningApplication?) {
         targetApp = app
         targetWindow = nil

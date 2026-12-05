@@ -2,7 +2,8 @@ import AppKit
 import Observation
 import SwiftUI
 
-/// Whippet itself: Settings, the changelog, What's New after an update, sharing Whippet and quitting.
+/// Whippet itself: Settings, the changelog, What's New after an update, sharing Whippet, putting the launcher back in
+/// the middle of the screen after it's dragged, and quitting.
 @MainActor
 @Observable
 final class WhippetModule: LauncherModule {
@@ -101,6 +102,14 @@ final class WhippetModule: LauncherModule {
                 .command(String(localized: "Copy Link"), owner: .shareWhippet) { [clipboard] in
                     ShareLink.copy(using: clipboard)
                     return .dismiss
+                }
+            ]
+        case .resetLauncherPosition?:
+            return [
+                // The panel stays open, so it's seen moving back.
+                .command(String(localized: "Reset Position"), owner: .resetLauncherPosition) { [weak host] in
+                    host?.resetPanelPosition()
+                    return .stay
                 }
             ]
         case .quit?:
