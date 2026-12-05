@@ -391,6 +391,16 @@
         }
       }
     },
+    "Answers" : {
+      "localizations" : {
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "پاسخ‌ها"
+          }
+        }
+      }
+    },
     "Answers calculations and conversions as you type them in the search." : {
       "localizations" : {
         "fa" : {
@@ -951,6 +961,16 @@
         }
       }
     },
+    "Conversions, and answers in another base such as hexadecimal, keep their own format." : {
+      "localizations" : {
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تبدیل‌ها، و پاسخ‌ها در مبنای دیگر مانند شانزده‌شانزدهی، قالب خودشان را نگه می‌دارند."
+          }
+        }
+      }
+    },
     "Copied Link" : {
       "localizations" : {
         "fa" : {
@@ -1121,6 +1141,16 @@
         }
       }
     },
+    "Copy Without Formatting" : {
+      "localizations" : {
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "کپی بدون قالب‌بندی"
+          }
+        }
+      }
+    },
     "Copy as %@" : {
       "localizations" : {
         "fa" : {
@@ -1147,6 +1177,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "کپی در کلیپ‌بورد"
+          }
+        }
+      }
+    },
+    "Copy with Formatting" : {
+      "localizations" : {
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "کپی با قالب‌بندی"
           }
         }
       }
@@ -1257,6 +1297,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "بیدار نگه داشتن پایان یافت"
+          }
+        }
+      }
+    },
+    "Decimal Places" : {
+      "localizations" : {
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رقم‌های اعشار"
           }
         }
       }
@@ -1571,6 +1621,16 @@
         }
       }
     },
+    "Example" : {
+      "localizations" : {
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نمونه"
+          }
+        }
+      }
+    },
     "Extensions" : {
       "localizations" : {
         "fa" : {
@@ -1767,6 +1827,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "برای پیوند سریع نامی بگذارید."
+          }
+        }
+      }
+    },
+    "Group Thousands" : {
+      "localizations" : {
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جداسازی هزارگان"
           }
         }
       }
@@ -2801,6 +2871,16 @@
         }
       }
     },
+    "Paste Answers" : {
+      "localizations" : {
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جای‌گذاری پاسخ‌ها"
+          }
+        }
+      }
+    },
     "Paste Text" : {
       "localizations" : {
         "fa" : {
@@ -2817,6 +2897,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "جای‌گذاری ترجمه"
+          }
+        }
+      }
+    },
+    "Paste Without Formatting to %@" : {
+      "localizations" : {
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جای‌گذاری بدون قالب‌بندی در %@"
           }
         }
       }
@@ -2867,6 +2957,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "جای‌گذاری در %@"
+          }
+        }
+      }
+    },
+    "Paste with Formatting to %@" : {
+      "localizations" : {
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جای‌گذاری با قالب‌بندی در %@"
           }
         }
       }
@@ -3127,6 +3227,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "تازه‌سازی پیش‌نمایش"
+          }
+        }
+      }
+    },
+    "Region (%@)" : {
+      "localizations" : {
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "منطقه (%@)"
           }
         }
       }
@@ -3567,6 +3677,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "همراه بازخورد شما ارسال می‌شود"
+          }
+        }
+      }
+    },
+    "Separators" : {
+      "localizations" : {
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جداکننده‌ها"
           }
         }
       }
@@ -4737,6 +4857,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "مدیریت پنجره"
+          }
+        }
+      }
+    },
+    "With Formatting" : {
+      "localizations" : {
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "با قالب‌بندی"
+          }
+        }
+      }
+    },
+    "Without Formatting" : {
+      "localizations" : {
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بدون قالب‌بندی"
+          }
+        }
+      }
+    },
+    "Without formatting pastes the number alone, such as %@. With formatting pastes the answer as it's shown, such as %@ or €5.00. Hold Option and press Return to paste the other way." : {
+      "localizations" : {
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بدون قالب‌بندی، فقط عدد را جای‌گذاری می‌کند، مانند %1$@. با قالب‌بندی، پاسخ را همان‌طور که نشان داده می‌شود جای‌گذاری می‌کند، مانند %2$@ یا €5.00. برای جای‌گذاری به روش دیگر، Option را نگه دارید و Return را بزنید."
           }
         }
       }

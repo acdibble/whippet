@@ -18,12 +18,15 @@ struct CalculatorResults: View {
             VStack(alignment: .leading, spacing: 2) {
                 SectionHeader(title: String(localized: "Calculator"))
                 if let current, let calculation = current.item.payload(as: Calculation.self) {
-                    CalculationCard(calculation: calculation, isSelected: current.index == host.selection)
-                        .id(current.item.id)
-                        .onTapGesture {
-                            host.selection = current.index
-                            host.activate()
-                        }
+                    CalculationCard(
+                        calculation: calculation, format: screen.module.settings.format,
+                        isSelected: current.index == host.selection
+                    )
+                    .id(current.item.id)
+                    .onTapGesture {
+                        host.selection = current.index
+                        host.activate()
+                    }
                     if !calculation.otherBases.isEmpty {
                         OtherBases(calculation: calculation) { base in
                             host.perform("calculator.copy-\(base)", at: current.index)
@@ -112,6 +115,7 @@ private struct OtherBases: View {
 
 struct CalculationCard: View {
     let calculation: Calculation
+    let format: AnswerFormat
     let isSelected: Bool
 
     var body: some View {
@@ -120,7 +124,7 @@ struct CalculationCard: View {
         } inputLabel: {
             CardLabel(calculation.operationName)
         } output: {
-            value(Text(calculation.displayAnswer.leftToRightIsolated))
+            value(Text(calculation.displayAnswer(format).leftToRightIsolated))
         } outputLabel: {
             CardLabel(calculation.spelledAnswer)
         }

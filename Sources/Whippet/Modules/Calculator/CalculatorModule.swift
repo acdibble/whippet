@@ -8,18 +8,27 @@ import WhippetCore
 final class CalculatorModule: LauncherModule {
     let manifest = ModuleManifest.calculator
     let clipboard: ClipboardHistory
+    let settings: CalculatorSettings
     let exchangeRates = ExchangeRateStore(session: PermissionGate.shared.network(for: .currencyConversion))
-    private(set) lazy var floatingCalculator = FloatingCalculator(clipboard: clipboard, exchangeRates: exchangeRates)
+    private(set) lazy var floatingCalculator = FloatingCalculator(
+        clipboard: clipboard, settings: settings, exchangeRates: exchangeRates)
     private(set) weak var host: (any ModuleHost)?
     /// The screen the main search shows in its place while a calculation is typed.
     private lazy var inline = CalculatorScreen(module: self, isInline: true)
-    /// The history and number columns, which don't depend on what's typed, kept until either changes.
-    private var cachedColumns: (key: [Int], items: [LauncherItem])?
+    /// The history and number columns, which don't depend on what's typed, kept until what they show changes.
+    private var cachedColumns: (key: ColumnsKey, items: [LauncherItem])?
+
+    private struct ColumnsKey: Equatable {
+        let revision: Int
+        let clipboardIsOn: Bool
+        let format: AnswerFormat
+    }
 
     static let columnLength = 10
 
-    init(clipboard: ClipboardHistory) {
+    init(clipboard: ClipboardHistory, settings: CalculatorSettings = CalculatorSettings()) {
         self.clipboard = clipboard
+        self.settings = settings
     }
 
     func attach(to host: any ModuleHost) {
@@ -48,7 +57,7 @@ final class CalculatorModule: LauncherModule {
     }
 
     var revision: AnyHashable {
-        [AnyHashable(clipboard.revision), AnyHashable(exchangeRates.availableRates)]
+        [AnyHashable(clipboard.revision), AnyHashable(exchangeRates.availableRates), AnyHashable(settings.format)]
     }
 
     func contributions(for query: String) -> [Contribution] {
@@ -116,12 +125,13 @@ final class CalculatorModule: LauncherModule {
     /// Past calculations, then numbers copied elsewhere, from clipboard history while it's on.
     func columns() -> [LauncherItem] {
         let clipboardIsOn = host?.modules.isEnabled(.clipboardModule) ?? true
-        let key = [clipboard.revision, clipboardIsOn ? 1 : 0]
+        let format = settings.format
+        let key = ColumnsKey(revision: clipboard.revision, clipboardIsOn: clipboardIsOn, format: format)
         if let cachedColumns, cachedColumns.key == key { return cachedColumns.items }
         let history = clipboard.recentCalculations(limit: Self.columnLength).map { record in
             LauncherItem(
                 id: "calculation:\(record.id)", module: manifest.id,
-                title: "\(record.expression) = \(record.displayAnswer)".leftToRightIsolated,
+                title: "\(record.expression) = \(record.displayAnswer(format))".leftToRightIsolated,
                 subtitle: record.calculatedAt.formatted(.relative(presentation: .named)),
                 icon: .symbol("clock.arrow.circlepath"), payload: record)
         }
@@ -148,6 +158,46 @@ final class CalculatorModule: LauncherModule {
         guard command == .floatingCalculator else { return false }
         floatingCalculator.toggle()
         return true
+    }
+
+    var settingsPane: ModuleSettingsPane? {
+        ModuleSettingsPane(title: String(localized: "Calculator"), symbol: "plus.forwardslash.minus", tint: .orange) {
+            [settings] in AnyView(CalculatorPane(settings: settings))
+        }
+    }
+
+    /// Paste and Copy, as Settings › Calculator says to paste answers, and the other way on ⌥Return when it differs,
+    /// for an answer shown as `display` and pasted as `plain` without formatting.
+    func pasteActions(
+        plain: String, display: String, host: any ModuleHost, deliver: @escaping (String, Bool) -> ActionOutcome
+    ) -> [ItemAction] {
+        let formatted = settings.pasteMode == .formatted
+        let pasted = formatted ? display : plain
+        var actions = [
+            ItemAction(
+                id: "calculator.paste",
+                title: host.targetApp == nil ? String(localized: "Copy Answer") : ClipboardScreen.pasteTitle(host),
+                icon: "return"
+            ) { deliver(pasted, false) },
+            ItemAction(
+                id: "calculator.copy", title: String(localized: "Copy"), icon: "doc.on.doc", shortcut: .commandReturn
+            ) { deliver(pasted, true) },
+        ]
+        if plain != display {
+            let app = host.targetApp?.localizedName
+            let title =
+                formatted
+                ? app.map { String(localized: "Paste Without Formatting to \($0)") }
+                    ?? String(localized: "Copy Without Formatting")
+                : app.map { String(localized: "Paste with Formatting to \($0)") }
+                    ?? String(localized: "Copy with Formatting")
+            actions.append(
+                ItemAction(
+                    id: "calculator.paste-other", title: title, icon: formatted ? "number" : "textformat",
+                    shortcut: .optionReturn
+                ) { deliver(formatted ? plain : display, false) })
+        }
+        return actions
     }
 }
 
@@ -187,7 +237,7 @@ final class CalculatorScreen: LauncherScreen {
         let card = current.map { calculation in
             [
                 LauncherItem(
-                    id: "calculation", module: module.id, title: calculation.displayAnswer,
+                    id: "calculation", module: module.id, title: calculation.displayAnswer(module.settings.format),
                     subtitle: String(localized: "Calculator"), icon: .symbol("equal.square"), payload: calculation)
             ]
         }
@@ -200,7 +250,7 @@ final class CalculatorScreen: LauncherScreen {
             let calculation = current ?? lastAnswer
         else { return nil }
         return AnyView(
-            Text("= \(calculation.displayAnswer)".leftToRightIsolated)
+            Text("= \(calculation.displayAnswer(module.settings.format))".leftToRightIsolated)
                 .font(.system(size: 20, weight: .medium))
                 .foregroundStyle(Color.launcherSecondary)
                 .opacity(current == nil ? 0.5 : 1)
@@ -212,26 +262,19 @@ final class CalculatorScreen: LauncherScreen {
         guard let host = module.host else { return [] }
         if let calculation = item.payload(as: Calculation.self) {
             let ref: ModuleRef = isInline ? .inlineCalculation : .calculator
-            let copy = { [module, weak host] (answer: String, copyOnly: Bool) -> ActionOutcome in
+            // History keeps the number alone, whichever way it's pasted, and shows it as answers are shown.
+            let copy = { [module, weak host] (text: String, copyOnly: Bool) -> ActionOutcome in
                 if !calculation.isPlainNumber {
                     module.clipboard.recordCalculation(
-                        expression: (host?.query ?? "").trimmingCharacters(in: .whitespaces), answer: answer,
-                        isRPN: calculation.isRPN)
+                        expression: (host?.query ?? "").trimmingCharacters(in: .whitespaces),
+                        answer: calculation.answer, isRPN: calculation.isRPN)
                 }
-                module.clipboard.copy(text: answer)
+                module.clipboard.copy(text: text)
                 return host?.dismissAndPaste(copyOnly: copyOnly, for: ref) ?? .stay
             }
-            var actions = [
-                ItemAction(
-                    id: "calculator.paste",
-                    title: host.targetApp == nil ? String(localized: "Copy Answer") : ClipboardScreen.pasteTitle(host),
-                    icon: "return"
-                ) { copy(calculation.answer, false) },
-                ItemAction(
-                    id: "calculator.copy", title: String(localized: "Copy"), icon: "doc.on.doc",
-                    shortcut: .commandReturn
-                ) { copy(calculation.answer, true) },
-            ]
+            var actions = module.pasteActions(
+                plain: calculation.answer, display: calculation.displayAnswer(module.settings.format), host: host,
+                deliver: copy)
             for base in calculation.otherBases {
                 actions.append(
                     ItemAction(
@@ -246,20 +289,13 @@ final class CalculatorScreen: LauncherScreen {
             return actions
         }
         if let record = item.payload(as: CalculationRecord.self) {
-            let paste = { [module, weak host] (copyOnly: Bool) -> ActionOutcome in
-                module.clipboard.copy(text: record.answer)
+            let paste = { [module, weak host] (text: String, copyOnly: Bool) -> ActionOutcome in
+                module.clipboard.copy(text: text)
                 return host?.dismissAndPaste(copyOnly: copyOnly, for: .calculator) ?? .stay
             }
-            return [
-                ItemAction(id: "calculator.paste", title: ClipboardScreen.pasteTitle(host), icon: "return") {
-                    paste(false)
-                },
-                ItemAction(
-                    id: "calculator.copy", title: String(localized: "Copy"), icon: "doc.on.doc",
-                    shortcut: .commandReturn
-                ) { paste(true) },
-                module.popOutAction(record.expression),
-            ]
+            return module.pasteActions(
+                plain: record.answer, display: record.displayAnswer(module.settings.format), host: host, deliver: paste)
+                + [module.popOutAction(record.expression)]
         }
         if let clip = item.payload(as: ClipboardItem.self) {
             return ClipboardScreen.pasteActions(for: clip, clipboard: module.clipboard, host: host)

@@ -49,7 +49,8 @@ final class ModuleTests {
         let feedback = FeedbackModule(store: FeedbackStore(), showFeedback: {}, readFeedback: {})
         feedback.isAdmin = true
         install([
-            CalculatorModule(clipboard: clipboard), ClipboardModule(clipboard: clipboard), CaptureTextModule(),
+            CalculatorModule(clipboard: clipboard, settings: CalculatorSettings(defaults: defaults)),
+            ClipboardModule(clipboard: clipboard), CaptureTextModule(),
             WhippetModule(clipboard: clipboard), feedback, TranslationModule(), CaffeinateModule(), SystemModule(),
             WindowManagementModule(), quicklinksModule(), TimersModule(timers: Timers(defaults: defaults)),
         ])
@@ -135,7 +136,10 @@ final class ModuleTests {
 
     /// A calculation takes the search over, unless answers in the search bar are off, and a typed timer stays a timer.
     @Test func theCalculatorTakesOverTheSearch() {
-        install([CalculatorModule(clipboard: clipboard), TimersModule(timers: Timers(defaults: defaults))])
+        install([
+            CalculatorModule(clipboard: clipboard, settings: CalculatorSettings(defaults: defaults)),
+            TimersModule(timers: Timers(defaults: defaults)),
+        ])
 
         host.query = "2+3"
         let (answer, exclusive) = host.root.resolve("2+3")
@@ -153,6 +157,35 @@ final class ModuleTests {
 
         host.modules.setOn(.inlineCalculation, false)
         #expect(host.root.resolve("2+3").exclusive == nil)
+    }
+
+    /// Return pastes an answer as Settings › Calculator says, and ⌥Return the other way when that's different.
+    @Test func answersPasteAsTheSettingsSay() throws {
+        let settings = CalculatorSettings(defaults: defaults)
+        settings.separators = .commaPeriod
+        install([CalculatorModule(clipboard: clipboard, settings: settings)])
+
+        host.query = "1000 * 1.5"
+        let (items, exclusive) = host.root.resolve(host.query)
+        let screen = try #require(exclusive)
+        let answer = try #require(items.first)
+        #expect(answer.title == "1,500")
+        var actions = screen.actions(for: answer)
+        #expect(actions.prefix(3).map(\.id) == ["calculator.paste", "calculator.copy", "calculator.paste-other"])
+        #expect(actions[2].shortcut == .optionReturn)
+        #expect(actions[2].title == "Copy with Formatting")
+
+        settings.pasteMode = .formatted
+        actions = screen.actions(for: answer)
+        #expect(actions[2].title == "Copy Without Formatting")
+
+        // An answer that's the same either way has nothing on ⌥Return.
+        host.query = "2+2"
+        let four = try #require(host.root.resolve(host.query).items.first)
+        #expect(!screen.actions(for: four).contains { $0.shortcut == .optionReturn })
+
+        settings.decimalPlaces = 2
+        #expect(screen.items(for: "1000 * 1.5").first?.title == "1,500.00")
     }
 
     @Test func timersAreOfferedForWhatsTyped() throws {

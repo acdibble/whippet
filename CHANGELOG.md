@@ -5,6 +5,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Settings › Calculator chooses how answers are shown: their thousands and decimal separators, whether thousands are
+  grouped, and how many decimal places. Answers now follow your region's separators, such as `1,234.5`, by default.
+- Settings › Calculator also chooses whether Return pastes an answer as the number alone or as it's shown, and ⌥Return
+  pastes it the other way.
+
 ## [1.8.0] - 2026-12-03
 
 ### Added

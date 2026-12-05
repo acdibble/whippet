@@ -15,11 +15,13 @@ final class FloatingCalculator {
 
     private let state = State()
     private let clipboard: ClipboardHistory
+    private let settings: CalculatorSettings
     private let exchangeRates: ExchangeRateStore
     private lazy var panel = makePanel()
 
-    init(clipboard: ClipboardHistory, exchangeRates: ExchangeRateStore) {
+    init(clipboard: ClipboardHistory, settings: CalculatorSettings, exchangeRates: ExchangeRateStore) {
         self.clipboard = clipboard
+        self.settings = settings
         self.exchangeRates = exchangeRates
     }
 
@@ -60,9 +62,9 @@ final class FloatingCalculator {
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.minSize = NSSize(width: 240, height: 220)
         panel.contentView = NSHostingView(
-            rootView: FloatingCalculatorView(state: state, clipboard: clipboard, exchangeRates: exchangeRates) {
-                [weak panel] in panel?.performClose(nil)
-            }
+            rootView: FloatingCalculatorView(
+                state: state, clipboard: clipboard, settings: settings, exchangeRates: exchangeRates
+            ) { [weak panel] in panel?.performClose(nil) }
         )
         panel.center()
         panel.setFrameAutosaveName("FloatingCalculator")
@@ -73,12 +75,14 @@ final class FloatingCalculator {
 private struct FloatingCalculatorView: View {
     @Bindable var state: FloatingCalculator.State
     let clipboard: ClipboardHistory
+    let settings: CalculatorSettings
     let exchangeRates: ExchangeRateStore
     let close: () -> Void
     @FocusState private var isInputFocused: Bool
 
     var body: some View {
         let calculation = Calculator.calculate(state.expression, rates: exchangeRates.availableRates)
+        let format = settings.format
 
         VStack(spacing: 0) {
             VStack(alignment: .trailing, spacing: 4) {
@@ -88,7 +92,7 @@ private struct FloatingCalculatorView: View {
                     .focused($isInputFocused)
                     .onSubmit { record(calculation) }
                     .onExitCommand(perform: close)
-                Text(calculation.map { "= \($0.displayAnswer)".leftToRightIsolated } ?? " ")
+                Text(calculation.map { "= \($0.displayAnswer(format))".leftToRightIsolated } ?? " ")
                     .font(.system(size: 24, weight: .semibold))
                     .textSelection(.enabled)
                     .lineLimit(1)
@@ -101,14 +105,14 @@ private struct FloatingCalculatorView: View {
             List {
                 ForEach(clipboard.recentCalculations(limit: 50)) { record in
                     Button {
-                        copy(record.answer)
+                        copy(settings.pasted(record))
                     } label: {
                         HStack {
                             Text(record.expression.leftToRightIsolated)
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
                             Spacer()
-                            Text(record.displayAnswer.leftToRightIsolated)
+                            Text(record.displayAnswer(format).leftToRightIsolated)
                                 .fontWeight(.medium)
                         }
                         .contentShape(Rectangle())
@@ -128,7 +132,8 @@ private struct FloatingCalculatorView: View {
         .onChange(of: state.focusRequest) { isInputFocused = true }
     }
 
-    /// Return keeps the calculation in history, shared with the launcher, and copies the answer.
+    /// Return keeps the calculation in history, shared with the launcher, and copies the answer as Settings ›
+    /// Calculator says to paste answers.
     private func record(_ calculation: Calculation?) {
         guard let calculation else {
             NSSound.beep()
@@ -141,7 +146,7 @@ private struct FloatingCalculatorView: View {
                 isRPN: calculation.isRPN
             )
         }
-        copy(calculation.answer)
+        copy(settings.pasted(calculation))
         state.expression = ""
     }
 
