@@ -5,6 +5,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.8.2] - 2026-12-06
+
 ### Added
 
 - Settings › General › Theme chooses how the launcher looks. Terminal is a dark theme with monospaced text, a green `❯`
@@ -513,7 +515,8 @@ Tagged but never published, since notarization timed out; 0.2.0 was the first re
 - iCloud sync of clipboard history and pins across your Macs.
 - A Farsi translation.
 
-[Unreleased]: https://github.com/acdibble/whippet/compare/v1.8.1...HEAD
+[Unreleased]: https://github.com/acdibble/whippet/compare/v1.8.2...HEAD
+[1.8.2]: https://github.com/acdibble/whippet/compare/v1.8.1...v1.8.2
 [1.8.1]: https://github.com/acdibble/whippet/compare/v1.8.0...v1.8.1
 [1.8.0]: https://github.com/acdibble/whippet/compare/v1.7.1...v1.8.0
 [1.7.1]: https://github.com/acdibble/whippet/compare/v1.7.0...v1.7.1
