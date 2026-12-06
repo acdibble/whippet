@@ -72,9 +72,9 @@ private struct ReleaseDetail: View {
                             ? String(localized: "Whippet \(release.version)")
                             : String(localized: "What's New in \(release.version)")
                     )
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.launcher(size: 17, weight: .semibold))
                     Text(ChangelogScreen.subtitle(of: release))
-                        .font(.system(size: 12))
+                        .font(.launcher(size: 12))
                         .foregroundStyle(Color.launcherSecondary)
                 }
                 if let note = release.note {
@@ -84,7 +84,7 @@ private struct ReleaseDetail: View {
                 ForEach(release.sections, id: \.title) { section in
                     VStack(alignment: .leading, spacing: 8) {
                         Text(Self.sectionTitle(section.title))
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(.launcher(size: 13, weight: .semibold))
                         ForEach(Array(section.changes.enumerated()), id: \.offset) { _, change in
                             HStack(alignment: .firstTextBaseline, spacing: 8) {
                                 Text(verbatim: "•")
@@ -93,7 +93,7 @@ private struct ReleaseDetail: View {
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                 if release.since != nil {
                                     Text(verbatim: change.version)
-                                        .font(.system(size: 11, weight: .medium).monospacedDigit())
+                                        .font(.launcher(size: 11, weight: .medium).monospacedDigit())
                                         .foregroundStyle(Color.launcherSecondary)
                                 }
                             }
@@ -101,7 +101,7 @@ private struct ReleaseDetail: View {
                     }
                 }
             }
-            .font(.system(size: 13))
+            .font(.launcher(size: 13))
             .textSelection(.enabled)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)

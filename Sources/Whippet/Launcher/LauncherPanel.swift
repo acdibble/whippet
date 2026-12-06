@@ -31,6 +31,21 @@ final class LauncherPanel: NSPanel {
         contentView = NSHostingView(rootView: rootView)
     }
 
+    /// The system's field editor, with a block caret laid over it while the theme draws one. SwiftUI's fields need
+    /// their own editor, so the caret is added to it rather than drawn by a replacement. Asked each time a field starts
+    /// editing, so a new theme takes effect the next time the panel opens.
+    override func fieldEditor(_ createFlag: Bool, for object: Any?) -> NSText? {
+        let editor = super.fieldEditor(createFlag, for: object)
+        if let textView = editor as? NSTextView {
+            if case .block(let fill, let text) = LauncherThemes.shared.current.caret {
+                BlockCaret.attach(to: textView, fill: fill, text: text)
+            } else {
+                BlockCaret.detach(from: textView)
+            }
+        }
+        return editor
+    }
+
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { true }
 

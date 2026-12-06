@@ -27,6 +27,7 @@ final class Toast {
     func show(_ message: String, symbol: String) {
         let content = NSHostingView(rootView: ToastView(message: message, symbol: symbol))
         panel.contentView = content
+        panel.appearance = LauncherThemes.shared.appearance
         let size = content.fittingSize
         let screen = NSScreen.main?.visibleFrame ?? .zero
         panel.setFrame(
@@ -56,8 +57,9 @@ private struct ToastView: View {
 
     var body: some View {
         Label(message, systemImage: symbol)
-            .font(.system(size: 14, weight: .medium))
+            .font(.launcher(size: 14, weight: .medium))
             .fixedSize()
+            .launcherTheme()
             .padding(.horizontal, 18)
             .padding(.vertical, 10)
             .modifier(ToastBackground())
@@ -65,20 +67,29 @@ private struct ToastView: View {
     }
 }
 
-/// Liquid Glass on macOS 26, like the system's own HUDs, and a material capsule before it.
+/// The theme's background: for Standard, Liquid Glass on macOS 26, like the system's own HUDs, and a material capsule
+/// before it.
 private struct ToastBackground: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
 
     /// Like the launcher panel: glass in Light mode, a dark blurred material in Dark mode, which keeps its contrast
     /// over bright windows.
     func body(content: Content) -> some View {
-        if #available(macOS 26, *), colorScheme == .light {
+        let theme = LauncherThemes.shared.current
+        if case .solid(let fill, let border) = theme.background {
+            let shape = RoundedRectangle(cornerRadius: theme.cornerRadius)
+            content.background {
+                shape
+                    .fill(Color(nsColor: fill))
+                    .overlay(shape.strokeBorder(Color(nsColor: border)))
+            }
+        } else if #available(macOS 26, *), colorScheme == .light {
             content.glassEffect(.regular.tint(.launcherGlassTint), in: Capsule())
         } else if colorScheme == .dark {
             content.background {
                 Capsule()
                     .fill(.ultraThinMaterial)
-                    .overlay(Capsule().fill(Color.black.opacity(0.4)))
+                    .overlay(Capsule().fill(Color.launcherDarkWash))
                     .overlay(Capsule().strokeBorder(Color.white.opacity(0.12)))
             }
         } else {

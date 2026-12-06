@@ -3941,6 +3941,16 @@
         }
       }
     },
+    "Standard" : {
+      "localizations" : {
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "استاندارد"
+          }
+        }
+      }
+    },
     "Start" : {
       "localizations" : {
         "fa" : {
@@ -4101,6 +4111,16 @@
         }
       }
     },
+    "Terminal" : {
+      "localizations" : {
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ترمینال"
+          }
+        }
+      }
+    },
     "Text copies larger than %@ aren't saved." : {
       "localizations" : {
         "fa" : {
@@ -4197,6 +4217,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "متن از قبل به همین زبان است"
+          }
+        }
+      }
+    },
+    "Theme" : {
+      "localizations" : {
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "پوسته"
           }
         }
       }

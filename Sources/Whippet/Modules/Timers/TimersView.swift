@@ -42,7 +42,7 @@ private struct TimerRow: View {
     var body: some View {
         HStack(spacing: 10) {
             icon
-                .font(.system(size: 17))
+                .font(.launcher(size: 17))
                 .frame(width: 22)
             Text(item.title)
                 .lineLimit(1)
@@ -127,7 +127,7 @@ private struct RowButton: View {
     var body: some View {
         let button = Button(action: action) {
             label
-                .font(.system(size: 12, weight: .medium))
+                .font(.launcher(size: 12, weight: .medium))
         }
         .buttonStyle(.launcher)
         if let help {

@@ -82,7 +82,7 @@ struct SectionHeader: View {
 
     var body: some View {
         Text(title)
-            .font(.system(size: 12, weight: .medium))
+            .font(.launcher(size: 12, weight: .medium))
             .foregroundStyle(Color.launcherSecondary)
             .padding(.horizontal, 8)
             .padding(.top, 10)
@@ -189,7 +189,7 @@ struct ActionsFooter: View {
             if let badge {
                 HStack(spacing: 8) {
                     Image(systemName: badge.symbol)
-                        .font(.system(size: 11))
+                        .font(.launcher(size: 11))
                         .foregroundStyle(.white)
                         .frame(width: 20, height: 20)
                         .background(badge.tint, in: RoundedRectangle(cornerRadius: 5))
@@ -236,10 +236,10 @@ struct BannerRow: View {
                     KeyCap("X")
                 }
             }
-            .font(.system(size: 12, weight: .medium))
+            .font(.launcher(size: 12, weight: .medium))
             .foregroundStyle(Color.launcherSecondary)
         }
-        .font(.system(size: 13))
+        .font(.launcher(size: 13))
         .padding(.horizontal, 16)
         .frame(height: 40)
         .contentShape(Rectangle())

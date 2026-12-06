@@ -220,6 +220,7 @@ private struct GeneralPane: View {
     @AppStorage(TextRecognition.keepsLineBreaksKey) private var keepsLineBreaks = true
     @State private var language = AppLanguage.current
     @State private var appearance = AppAppearance.current
+    @Bindable private var themes = LauncherThemes.shared
     @State private var needsRelaunch = false
 
     var body: some View {
@@ -241,6 +242,11 @@ private struct GeneralPane: View {
                     }
                 }
                 .onChange(of: appearance) { _, newAppearance in newAppearance.apply() }
+                Picker("Theme", selection: $themes.current) {
+                    ForEach(LauncherTheme.all) { theme in
+                        Text(theme.title).tag(theme)
+                    }
+                }
                 Picker("Language", selection: $language) {
                     Text("System").tag(String?.none)
                     ForEach(AppLanguage.available, id: \.self) { code in

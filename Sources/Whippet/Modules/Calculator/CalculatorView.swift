@@ -62,7 +62,7 @@ struct CalculatorResults: View {
             SectionHeader(title: String(localized: title))
             if rows.isEmpty {
                 Text(emptyText)
-                    .font(.system(size: 13))
+                    .font(.launcher(size: 13))
                     .foregroundStyle(Color.launcherSecondary)
                     .padding(.horizontal, 10)
             }
@@ -93,10 +93,10 @@ private struct OtherBases: View {
                     } label: {
                         HStack(spacing: 6) {
                             Text(base.name)
-                                .font(.system(size: 11, weight: .medium))
+                                .font(.launcher(size: 11, weight: .medium))
                                 .foregroundStyle(Color.launcherSecondary)
                             Text(answer.leftToRightIsolated)
-                                .font(.system(size: 13, design: .monospaced))
+                                .font(.launcher(size: 13, design: .monospaced))
                                 .lineLimit(1)
                                 .truncationMode(.middle)
                         }
@@ -132,7 +132,7 @@ struct CalculationCard: View {
 
     private func value(_ text: Text) -> some View {
         text
-            .font(.system(size: 30, weight: .semibold))
+            .font(.launcher(size: 30, weight: .semibold))
             .lineLimit(1)
             .minimumScaleFactor(0.4)
     }

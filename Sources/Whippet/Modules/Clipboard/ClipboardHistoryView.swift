@@ -156,7 +156,7 @@ private struct ItemDetail: View {
         } else {
             ScrollView {
                 Text(Self.previewText(item.text ?? ""))
-                    .font(.system(size: 12, design: .monospaced))
+                    .font(.launcher(size: 12, design: .monospaced))
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(16)
@@ -225,7 +225,7 @@ private struct FilesPreview: View {
                 }
             }
             Text(files.map(\.lastPathComponent).joined(separator: "\n"))
-                .font(.system(size: 13, weight: .medium))
+                .font(.launcher(size: 13, weight: .medium))
                 .multilineTextAlignment(.center)
                 .lineLimit(6)
                 .textSelection(.enabled)
@@ -253,7 +253,7 @@ private struct LinkPreview: View {
         VStack(alignment: .leading, spacing: 10) {
             if item.hasLinkTitle {
                 Text(item.title)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.launcher(size: 14, weight: .semibold))
                     .lineLimit(2)
                     .textSelection(.enabled)
             }
@@ -300,7 +300,7 @@ struct InformationList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(title)
-                .font(.system(size: 12, weight: .semibold))
+                .font(.launcher(size: 12, weight: .semibold))
                 .foregroundStyle(Color.launcherSecondary)
                 .padding(.horizontal, 8)
                 .padding(.bottom, 6)
@@ -319,7 +319,7 @@ struct InformationList: View {
                         .lineLimit(1)
                         .truncationMode(.middle)
                 }
-                .font(.system(size: 12))
+                .font(.launcher(size: 12))
                 .padding(.horizontal, 8)
                 .frame(height: 28)
                 .background(

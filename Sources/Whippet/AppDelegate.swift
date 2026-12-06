@@ -251,6 +251,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         model.targetApp = isWhippetInFront && model.targetWindow == nil ? nil : frontmost
         // The screen is chosen from the app in front, before Whippet activates and its own windows take focus.
         panel.center(onScreenOf: frontmost)
+        // A theme such as Terminal is always dark, whatever Whippet's own appearance.
+        panel.appearance = LauncherThemes.shared.appearance
         // Keys let go while the panel was closed sent it nothing, so what's held is read afresh.
         model.heldModifiers = NSEvent.modifierFlags.intersection([.shift, .control, .option, .command])
         NSApp.activate()

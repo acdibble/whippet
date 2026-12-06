@@ -28,7 +28,7 @@ struct ExtensionIcon: View {
                 .symbolInset()
         case .emoji(let emoji):
             Text(emoji)
-                .font(.system(size: 17))
+                .font(.launcher(size: 17))
         case .image(let image):
             Image(nsImage: image)
                 .resizable()
@@ -252,12 +252,12 @@ struct MarkdownView: View {
             Text(block.text)
         case .heading(let level):
             Text(block.text)
-                .font(.system(size: [24, 20, 17, 15, 14, 13][min(level, 6) - 1], weight: .semibold))
+                .font(.launcher(size: [24, 20, 17, 15, 14, 13][min(level, 6) - 1], weight: .semibold))
                 .padding(.top, level <= 2 ? 4 : 0)
         case .code:
             ScrollView(.horizontal) {
                 Text(block.text)
-                    .font(.system(size: 12, design: .monospaced))
+                    .font(.launcher(size: 12, design: .monospaced))
                     .padding(10)
             }
             .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 6))

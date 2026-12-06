@@ -27,7 +27,7 @@ struct SelectableList<ID: Hashable, Content: View>: View {
 extension View {
     /// A row of a `SelectableList`, highlighted while selected. Compact rows fit the narrower list of a `SplitPane`.
     func listRow(isSelected: Bool, compact: Bool = false) -> some View {
-        font(.system(size: compact ? 13 : 14))
+        font(.launcher(size: compact ? 13 : 14))
             .padding(.horizontal, compact ? 8 : 10)
             .frame(height: compact ? 32 : 40)
             .background(isSelected ? Color.primary.opacity(0.1) : .clear, in: RoundedRectangle(cornerRadius: 8))
@@ -64,7 +64,7 @@ struct FooterBar<Content: View>: View {
         HStack(spacing: 4) {
             content
         }
-        .font(.system(size: 13, weight: .medium))
+        .font(.launcher(size: 13, weight: .medium))
         .padding(.horizontal, 10)
         .frame(height: 44)
     }
@@ -121,7 +121,7 @@ struct KeyCap: View {
 
     var body: some View {
         label
-            .font(.system(size: 10, weight: .semibold))
+            .font(.launcher(size: 10, weight: .semibold))
             .foregroundStyle(Color.launcherSecondary)
             .frame(width: 20, height: 20)
             .background(RoundedRectangle(cornerRadius: 5).strokeBorder(Color.launcherSecondary.opacity(0.5)))

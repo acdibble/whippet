@@ -65,7 +65,7 @@ struct TranslationCard: View {
 
     private func value(_ text: String, isPending: Bool) -> some View {
         Text(text)
-            .font(.system(size: 22, weight: .semibold))
+            .font(.launcher(size: 22, weight: .semibold))
             .multilineTextAlignment(.center)
             .lineLimit(3)
             .minimumScaleFactor(0.5)
@@ -75,7 +75,7 @@ struct TranslationCard: View {
 
     private func message(_ text: LocalizedStringKey) -> some View {
         Text(text)
-            .font(.system(size: 13))
+            .font(.launcher(size: 13))
             .foregroundStyle(Color.launcherSecondary)
             .multilineTextAlignment(.center)
     }

@@ -15,7 +15,7 @@ struct ResultCard<Input: View, InputLabel: View, Output: View, OutputLabel: View
             VStack(spacing: 8) {
                 Rectangle().fill(Color.primary.opacity(0.1)).frame(width: 1)
                 Image(systemName: "arrow.right")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.launcher(size: 14, weight: .semibold))
                 Rectangle().fill(Color.primary.opacity(0.1)).frame(width: 1)
             }
             side(output, outputLabel)
@@ -46,7 +46,7 @@ struct CardLabel: View {
 
     var body: some View {
         Text(text)
-            .font(.system(size: 12, weight: .medium))
+            .font(.launcher(size: 12, weight: .medium))
             .lineLimit(1)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)

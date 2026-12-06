@@ -251,7 +251,7 @@ final class CalculatorScreen: LauncherScreen {
         else { return nil }
         return AnyView(
             Text("= \(calculation.displayAnswer(module.settings.format))".leftToRightIsolated)
-                .font(.system(size: 20, weight: .medium))
+                .font(.launcher(size: 20, weight: .medium))
                 .foregroundStyle(Color.launcherSecondary)
                 .opacity(current == nil ? 0.5 : 1)
                 .lineLimit(1)

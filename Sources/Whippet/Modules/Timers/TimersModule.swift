@@ -467,7 +467,7 @@ final class TimersScreen: LauncherScreen {
                     .padding(.trailing, 4)
                 KeyCap("N")
             }
-            .font(.system(size: 13, weight: .medium))
+            .font(.launcher(size: 13, weight: .medium))
             .foregroundStyle(Color.launcherSecondary))
     }
 

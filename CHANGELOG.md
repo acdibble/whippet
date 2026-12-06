@@ -5,6 +5,15 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Settings › General › Theme chooses how the launcher looks. Terminal is a dark theme with monospaced text, a green `❯`
+  prompt and a blinking block caret to match.
+
+### Changed
+
+- The launcher and its toasts are lighter in Dark mode, with brighter text and placeholders that are easier to read.
+
 ## [1.8.1] - 2026-12-05
 
 ### Added

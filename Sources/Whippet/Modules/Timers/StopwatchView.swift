@@ -20,11 +20,11 @@ struct StopwatchView: View {
                 // Ready at zero; nothing is created until it starts.
                 VStack(spacing: 6) {
                     Text(TimerNaming.stopwatchClock(0).leftToRightIsolated)
-                        .font(.system(size: 64, weight: .light))
+                        .font(.launcher(size: 64, weight: .light))
                         .monospacedDigit()
                         .opacity(0.6)
                     Text("Press Return or Space to start")
-                        .font(.system(size: 15))
+                        .font(.launcher(size: 15))
                         .foregroundStyle(Color.launcherSecondary)
                 }
                 .frame(maxWidth: .infinity)
@@ -42,19 +42,19 @@ private struct Clock: View {
     var body: some View {
         VStack(spacing: 6) {
             Text(TimerNaming.stopwatchClock(stopwatch.value(at: now)).leftToRightIsolated)
-                .font(.system(size: 64, weight: .light))
+                .font(.launcher(size: 64, weight: .light))
                 .monospacedDigit()
                 .opacity(stopwatch.isPaused ? 0.6 : 1)
             if !stopwatch.laps.isEmpty {
                 Text(
                     "Lap \(stopwatch.laps.count + 1)  \(TimerNaming.stopwatchClock(stopwatch.currentLap(at: now)).leftToRightIsolated)"
                 )
-                .font(.system(size: 15))
+                .font(.launcher(size: 15))
                 .monospacedDigit()
                 .foregroundStyle(Color.launcherSecondary)
             } else if stopwatch.isPaused {
                 Text("Paused")
-                    .font(.system(size: 15))
+                    .font(.launcher(size: 15))
                     .foregroundStyle(Color.launcherSecondary)
             }
         }
@@ -133,7 +133,7 @@ private struct LapRow: View {
                 .foregroundStyle(Color.launcherSecondary)
                 .frame(width: 110, alignment: .trailing)
         }
-        .font(.system(size: 14))
+        .font(.launcher(size: 14))
         .monospacedDigit()
         .frame(height: 32)
         .overlay(alignment: .bottom) { Divider() }
@@ -204,7 +204,7 @@ struct StopwatchSwitcher: View {
                 }
                 .buttonStyle(.launcher)
             }
-            .font(.system(size: 13, weight: .medium))
+            .font(.launcher(size: 13, weight: .medium))
         }
     }
 }
