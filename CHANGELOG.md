@@ -5,6 +5,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Blood sugar converts between mmol/L and mg/dL, as glucose, such as `5.5 mmol/L to mg/dL`.
+
 ## [1.8.2] - 2026-12-06
 
 ### Added

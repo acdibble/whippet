@@ -67,23 +67,69 @@ public enum UnitConversion {
         let pers = units(named: targetText.replacing(/^(?i:per)(?:\s+|$)/, with: ""))
         guard !named.isEmpty || !pers.isEmpty else { return nil }
 
-        for (amount, source) in amounts(in: amountText) {
+        func calculation(_ amount: Double, _ source: Reading, _ value: Double, _ target: Reading, kind: String)
+            -> Calculation
+        {
+            let conversion = Conversion(
+                input: UnitDisplay.format(amount, source, style: .medium),
+                output: UnitDisplay.format(value, target, style: .medium),
+                outputLong: UnitDisplay.format(value, target, style: .long),
+                kind: kind,
+                duration: seconds(in: value, target)
+            )
+            return Calculation(tokens: [], value: value, isRPN: false, conversion: conversion)
+        }
+
+        let sources = amounts(in: amountText)
+        for (amount, source) in sources {
             for target in targets(for: source, named: named, pers: pers) {
                 guard
                     let converted = try? PhysicalMeasurement(value: amount, unit: source.unit).convert(to: target.unit),
                     converted.value.isFinite
                 else { continue }
-                let conversion = Conversion(
-                    input: UnitDisplay.format(amount, source, style: .medium),
-                    output: UnitDisplay.format(converted.value, target, style: .medium),
-                    outputLong: UnitDisplay.format(converted.value, target, style: .long),
-                    kind: UnitDisplay.kind(of: target),
-                    duration: seconds(in: converted.value, target)
-                )
-                return Calculation(tokens: [], value: converted.value, isRPN: false, conversion: conversion)
+                return calculation(amount, source, converted.value, target, kind: UnitDisplay.kind(of: target))
+            }
+        }
+        for (amount, source) in sources where source.counted == nil {
+            for target in named where target.counted == nil {
+                guard let value = bloodSugar(amount, source.unit, to: target.unit) else { continue }
+                return calculation(
+                    amount, source, value, target, kind: String(localized: "Blood Sugar", bundle: .module))
             }
         }
         return nil
+    }
+
+    /// Glucose's molar mass in kilograms per mole. Blood sugar is measured in mmol/L in most of the world and in mg/dL
+    /// in the US, so an amount of substance per volume and a mass per volume convert as glucose, as in
+    /// `5.5 mmol/L to mg/dL`.
+    private static let glucoseMolarMass = 0.180156
+    private static let molarConcentration = try? PhysicalUnit(fromSymbol: "mol/m^3", registry: registry)
+    private static let massConcentration = try? PhysicalUnit(fromSymbol: "kg/m^3", registry: registry)
+
+    /// A concentration of glucose in `target`, such as 72.0624 mg/dL for 4 mmol/L, or nil when one unit isn't an
+    /// amount of substance per volume and the other a mass per volume.
+    private static func bloodSugar(_ value: Double, _ source: PhysicalUnit, to target: PhysicalUnit) -> Double? {
+        guard let molarConcentration, let massConcentration else { return nil }
+        let base: PhysicalUnit
+        let converted: PhysicalUnit
+        let factor: Double
+        if source.isDimensionallyEquivalent(to: molarConcentration),
+            target.isDimensionallyEquivalent(to: massConcentration)
+        {
+            (base, converted, factor) = (molarConcentration, massConcentration, glucoseMolarMass)
+        } else if source.isDimensionallyEquivalent(to: massConcentration),
+            target.isDimensionallyEquivalent(to: molarConcentration)
+        {
+            (base, converted, factor) = (massConcentration, molarConcentration, 1 / glucoseMolarMass)
+        } else {
+            return nil
+        }
+        guard let inBase = try? PhysicalMeasurement(value: value, unit: source).convert(to: base).value,
+            let result = try? PhysicalMeasurement(value: inBase * factor, unit: converted).convert(to: target).value,
+            result.isFinite
+        else { return nil }
+        return result
     }
 
     /// The seconds in an amount of time, such as 5400 for `1.5 h`, or nil for anything else, including a rate.

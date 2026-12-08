@@ -178,6 +178,23 @@ struct UnitConversionTests {
         #expect(UnitConversion.workOut(input) == nil, "got \(UnitConversion.workOut(input)?.displayAnswer ?? "")")
     }
 
+    @Test(arguments: [
+        ("4mmol/L in mg/dL", "72.0624", "72.0624 mg/dL"),
+        ("5.5 mmol/L to mg/dl", "99.0858", "99.0858 mg/dL"),
+        ("100 mg/dL in mmol/L", "5.55074491", "5.55074491 mmol/L"),
+        ("1 mmol/L to g/L", "0.180156", "0.180156 g/L"),
+    ])
+    func convertsBloodSugarAsGlucose(_ input: String, _ expected: String, _ output: String) throws {
+        let calculation = try #require(Calculator.calculate(input))
+        #expect(calculation.answer == expected)
+        #expect(calculation.displayAnswer == output)
+        #expect(calculation.conversion?.kind == "Blood Sugar")
+    }
+
+    @Test func bloodSugarStaysWhileItsTargetIsTyped() {
+        #expect(Calculator.calculate("4 mmol/L in mg/")?.displayAnswer == "4 mmol/L")
+    }
+
     @Test func moneyIsntACount() {
         let rates = ExchangeRates(date: "2026-10-30", perEuro: ["EUR": 1, "GBP": 0.5])
         #expect(

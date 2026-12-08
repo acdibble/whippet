@@ -101,6 +101,16 @@
         }
       }
     },
+    "Blood Sugar" : {
+      "localizations" : {
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "قند خون"
+          }
+        }
+      }
+    },
     "Checking iCloud account…" : {
       "localizations" : {
         "fa" : {
