@@ -5,6 +5,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.8.3] - 2026-12-08
+
 ### Added
 
 - Blood sugar converts between mmol/L and mg/dL, as glucose, such as `5.5 mmol/L to mg/dL`.
@@ -519,7 +521,8 @@ Tagged but never published, since notarization timed out; 0.2.0 was the first re
 - iCloud sync of clipboard history and pins across your Macs.
 - A Farsi translation.
 
-[Unreleased]: https://github.com/acdibble/whippet/compare/v1.8.2...HEAD
+[Unreleased]: https://github.com/acdibble/whippet/compare/v1.8.3...HEAD
+[1.8.3]: https://github.com/acdibble/whippet/compare/v1.8.2...v1.8.3
 [1.8.2]: https://github.com/acdibble/whippet/compare/v1.8.1...v1.8.2
 [1.8.1]: https://github.com/acdibble/whippet/compare/v1.8.0...v1.8.1
 [1.8.0]: https://github.com/acdibble/whippet/compare/v1.7.1...v1.8.0
