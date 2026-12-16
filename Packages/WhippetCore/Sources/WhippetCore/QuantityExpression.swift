@@ -114,7 +114,11 @@ public enum QuantityExpression {
                 if next < text.endIndex, text[next] == "/" || text[next] == "-" {
                     next = text[text.index(after: next)...].drop(while: \.isWhitespace).startIndex
                 }
-                guard next != end, next < text.endIndex, UnitConversion.isUnitStart(text[next]) else { break }
+                // An amount of money is the next amount, as in `$1000 / $30/h`, rather than part of this unit.
+                guard
+                    next != end, next < text.endIndex, UnitConversion.isUnitStart(text[next]),
+                    prefixedAmount(in: text, at: next, after: nil) == nil
+                else { break }
                 end = next
             }
         }
@@ -163,6 +167,10 @@ public enum QuantityExpression {
         {
             return result
         }
+        if lhs.reading == nil, rhs.reading == nil {
+            let value = Calculator.apply(operation, lhs.value, rhs.value)
+            return Quantity(value: value, reading: nil, ratio: ratio(operation, lhs.ratio, rhs.ratio))
+        }
         guard let left = lhs.reading, let right = rhs.reading else {
             switch operation {
             case "+", "-", "*":
@@ -195,6 +203,26 @@ public enum QuantityExpression {
                 return Quantity(value: lhs.value / value, reading: nil, ratio: ratio)
             }
             return quotient(lhs, rhs)
+        default:
+            return nil
+        }
+    }
+
+    /// What a plain number worked out from ratios is a ratio of, so `(8 h / 1 day) * 5` is still hours a day and
+    /// `1 / (8 h / 1 day)` is days an hour. Ratios of different things, or added to plain numbers, are only numbers.
+    private static func ratio(
+        _ operation: Character,
+        _ lhs: UnitConversion.Reading?,
+        _ rhs: UnitConversion.Reading?
+    ) -> UnitConversion.Reading? {
+        switch (operation, lhs, rhs) {
+        case ("+", let lhs?, let rhs?), ("-", let lhs?, let rhs?):
+            return lhs.unit == rhs.unit ? lhs : nil
+        case ("*", let ratio?, nil), ("*", nil, let ratio?), ("/", let ratio?, nil):
+            return ratio
+        case ("/", nil, let ratio?):
+            guard let per = ratio.per else { return nil }
+            return UnitConversion.Reading(unit: PhysicalUnit.none / ratio.unit, per: ratio.unit * per)
         default:
             return nil
         }
@@ -236,7 +264,8 @@ public enum QuantityExpression {
 
     /// `lhs` per `rhs`, which is a plain number when `lhs` is.
     private static func quotient(_ lhs: Quantity, _ rhs: Quantity) -> Quantity? {
-        guard let right = rhs.reading, right.counted == nil else { return nil }
+        guard let right = rhs.reading else { return nil }
+        guard right.counted == nil else { return time(lhs, at: rhs) }
         let left = lhs.reading ?? UnitConversion.Reading(unit: .none)
         // A rate of something counted can't be divided again, as in `20 items/s / 2 s`.
         guard left.counted == nil || left.per == nil else { return nil }
@@ -257,6 +286,20 @@ public enum QuantityExpression {
         )
     }
 
+    /// How long a count takes at a rate of the same thing, or whatever the rate is per, as in `$1000 / ($30/h)` or
+    /// `100 items / (20 items/min)`.
+    private static func time(_ count: Quantity, at rate: Quantity) -> Quantity? {
+        guard
+            let left = count.reading, let right = rate.reading, left.per == nil, right.per != nil,
+            UnitConversion.isSameCount(left.counted, right.counted),
+            let time = simplified(
+                PhysicalMeasurement(value: count.value / rate.value, unit: left.unit / right.unit),
+                like: [left, right]
+            )
+        else { return nil }
+        return Quantity(value: time.value, reading: UnitConversion.Reading(unit: time.unit))
+    }
+
     private static func power(_ base: Quantity, _ exponent: Double) -> Quantity? {
         guard let reading = base.reading else {
             return Quantity(value: pow(base.value, exponent), reading: nil)
@@ -267,20 +310,23 @@ public enum QuantityExpression {
     }
 
     /// A unit made by multiplying or dividing, in the unit of an amount it came from when it measures the same thing,
-    /// so `60 mph * 30 min` is 30 mi rather than 30 mph·min. Units that cancel leave a plain count, or the one unit
+    /// so `60 mph * 30 min` is 30 mi rather than 30 mph·min, or else in a unit it's made of, so
+    /// `100 GB / (10 MB/s)` is 10,000 s rather than 10 GB·s/MB. Units that cancel leave a plain count, or the one unit
     /// left, so `6 m2 / 2 m` is 3 m and `10000 h / (8 h/day)` is 1,250 days.
     private static func simplified(
         _ measurement: PhysicalMeasurement,
         like readings: [UnitConversion.Reading]
     ) -> PhysicalMeasurement? {
-        let units = readings.flatMap { reading in [reading.unit] + (reading.per.map { [reading.unit * $0] } ?? []) }
-        let isComposite = measurement.unit.symbol.contains { "*/^".contains($0) }
-        let target =
-            measurement.unit.dimension.isEmpty
-            ? PhysicalUnit.none
-            : isComposite
-                ? units.first { $0 != measurement.unit && $0.isDimensionallyEquivalent(to: measurement.unit) } : nil
-        guard let target else { return measurement }
+        let unit = measurement.unit
+        guard !unit.dimension.isEmpty else { return try? measurement.convert(to: .none) }
+        let parts = unit.symbol.split { "*/^".contains($0) }
+        guard parts.count > 1 else { return measurement }
+        let units =
+            readings.flatMap { reading in [reading.unit] + (reading.per.map { [reading.unit * $0] } ?? []) }
+            + parts.compactMap { try? PhysicalUnit(fromSymbol: String($0), registry: UnitConversion.registry) }
+        guard let target = units.first(where: { $0 != unit && $0.isDimensionallyEquivalent(to: unit) }) else {
+            return measurement
+        }
         return try? measurement.convert(to: target)
     }
 }

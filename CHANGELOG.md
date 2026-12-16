@@ -5,6 +5,14 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- A ratio of times stays a rate through more arithmetic, so `10000 h / ((8 h / 1 day) * 5)` is 250 days.
+- Money or a count divided by a rate of it gives the time it takes, such as `$1000 / $30/h` or
+  `100 items / (20 items / min)`.
+- Units of the same kind cancel, so `100 GB / (10 MB / 1 s)` is 10,000 seconds rather than 10 GB·s/MB.
+- Like amounts divide to a plain number, so `1 h / 30 min` is 2 rather than an amount in henries per minute.
+
 ## [1.8.4] - 2026-12-16
 
 ### Fixed

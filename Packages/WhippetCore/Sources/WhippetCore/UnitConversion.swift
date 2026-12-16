@@ -148,7 +148,18 @@ public enum UnitConversion {
             default: false
             }
         }
-        guard isWorkedOut, let (value, reading) = amounts(tokens).first, value.isFinite else { return nil }
+        guard isWorkedOut, let quantity = QuantityExpression.evaluate(tokens).first, quantity.value.isFinite else {
+            return nil
+        }
+        let value = quantity.value
+        guard let reading = quantity.reading else {
+            // Like amounts divide to a plain number, as in `1 h / 30 min`. Numbers alone are the calculator's.
+            guard tokens.contains(where: { if case .unit = $0 { true } else { false } }) else { return nil }
+            let number = Calculator.format(value, significantDigits: significantDigits)
+            let conversion = Conversion(
+                input: text, output: number, outputLong: number, kind: String(localized: "Ratio", bundle: .module))
+            return Calculation(tokens: [], value: value, isRPN: false, conversion: conversion)
+        }
         let conversion = Conversion(
             input: text,
             output: UnitDisplay.format(value, reading, style: .medium),
@@ -255,8 +266,11 @@ public enum UnitConversion {
         QuantityExpression.tokenize(text).map(amounts) ?? []
     }
 
+    /// The amounts the tokens work out to, most likely first, up to one that's a plain number, such as `1 h / 30 min`,
+    /// so a less likely meaning of its units, such as henries for `h`, isn't shown instead.
     private static func amounts(_ tokens: [QuantityExpression.Token]) -> [(value: Double, reading: Reading)] {
-        QuantityExpression.evaluate(tokens).compactMap { quantity in quantity.reading.map { (quantity.value, $0) } }
+        QuantityExpression.evaluate(tokens).lazy.prefix { $0.reading != nil }
+            .compactMap { quantity in quantity.reading.map { (quantity.value, $0) } }
     }
 
     /// Money worked out from an amount, such as `$30/h * 8 h`, with its currency's code and its reading, which says

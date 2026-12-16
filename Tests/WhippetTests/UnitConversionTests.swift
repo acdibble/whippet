@@ -132,6 +132,7 @@ struct UnitConversionTests {
         ("10 items/s * 2 to per min", "1200"),
         ("(1 h / 30 min) * 3 km to m", "6000"),
         ("10000 hours / (8 hours / 1 day) in weeks", "178.5714286"),
+        ("$1000 / ($30/h) in days", "1.388888889"),
     ])
     func arithmeticWithUnits(_ input: String, _ expected: String) {
         #expect(answer(input) == expected, "got \(answer(input) ?? "nil")")
@@ -159,6 +160,15 @@ struct UnitConversionTests {
         ("10000 h / (8 h/day)", "1250", "Time"),
         ("10000 hours * (1 day / 8 hours)", "1250", "Time"),
         ("30 days * (8 hours / 1 day)", "240", "Time"),
+        ("10000 h / ((8 h / 1 day) * 5)", "250", "Time"),
+        ("10000 h / (2 * (4 h / 1 day))", "1250", "Time"),
+        ("16 h * (1 / (8 h / 1 day))", "2", "Time"),
+        ("$1000 / ($30/h)", "33.33333333", "Time"),
+        ("$1000 / $30/h", "33.33333333", "Time"),
+        ("100 items / (20 items / min)", "5", "Time"),
+        ("100 GB / (10 MB / 1 s)", "10000", "Time"),
+        ("1 h / 30 min", "2", "Ratio"),
+        ("(8 hours / 1 day) * 3", "1", "Ratio"),
     ])
     func workedOutWithoutATarget(_ input: String, _ expected: String, _ kind: String) throws {
         let calculation = try #require(UnitConversion.workOut(input))
@@ -176,6 +186,10 @@ struct UnitConversionTests {
         #expect(count.output.hasSuffix(" items"), "got \(count.output)")
         let days = try #require(UnitConversion.workOut("10000 hours / (8 hours / 1 day)")?.conversion)
         #expect(days.output == "1,250 d", "got \(days.output)")
+        let seconds = try #require(UnitConversion.workOut("100 GB / (10 MB / 1 s)")?.conversion)
+        #expect(seconds.output == "10,000 sec", "got \(seconds.output)")
+        let ratio = try #require(UnitConversion.workOut("1 h / 30 min")?.conversion)
+        #expect(ratio.output == "2", "got \(ratio.output)")
     }
 
     @Test(arguments: [
