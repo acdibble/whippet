@@ -5,6 +5,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.8.4] - 2026-12-16
+
 ### Fixed
 
 - Dividing by a ratio of times, such as `10000 hours / (8 hours / 1 day)`, gives 1,250 days rather than 30,000 hours,
@@ -526,7 +528,8 @@ Tagged but never published, since notarization timed out; 0.2.0 was the first re
 - iCloud sync of clipboard history and pins across your Macs.
 - A Farsi translation.
 
-[Unreleased]: https://github.com/acdibble/whippet/compare/v1.8.3...HEAD
+[Unreleased]: https://github.com/acdibble/whippet/compare/v1.8.4...HEAD
+[1.8.4]: https://github.com/acdibble/whippet/compare/v1.8.3...v1.8.4
 [1.8.3]: https://github.com/acdibble/whippet/compare/v1.8.2...v1.8.3
 [1.8.2]: https://github.com/acdibble/whippet/compare/v1.8.1...v1.8.2
 [1.8.1]: https://github.com/acdibble/whippet/compare/v1.8.0...v1.8.1
