@@ -130,6 +130,8 @@ struct UnitConversionTests {
         ("1 / 2 s to Hz", "0.5"),
         ("20 items / 2 seconds in minutes", "600"),
         ("10 items/s * 2 to per min", "1200"),
+        ("(1 h / 30 min) * 3 km to m", "6000"),
+        ("10000 hours / (8 hours / 1 day) in weeks", "178.5714286"),
     ])
     func arithmeticWithUnits(_ input: String, _ expected: String) {
         #expect(answer(input) == expected, "got \(answer(input) ?? "nil")")
@@ -153,6 +155,10 @@ struct UnitConversionTests {
         ("1 h + 30 min", "1.5", "Time"),
         ("20 items / second * 1 h", "72000", "Count"),
         ("2 apples * 3", "6", "Count"),
+        ("10000 hours / (8 hours / 1 day)", "1250", "Time"),
+        ("10000 h / (8 h/day)", "1250", "Time"),
+        ("10000 hours * (1 day / 8 hours)", "1250", "Time"),
+        ("30 days * (8 hours / 1 day)", "240", "Time"),
     ])
     func workedOutWithoutATarget(_ input: String, _ expected: String, _ kind: String) throws {
         let calculation = try #require(UnitConversion.workOut(input))
@@ -168,6 +174,8 @@ struct UnitConversionTests {
         #expect(speed.output.contains("km/h"), "got \(speed.output)")
         let count = try #require(UnitConversion.workOut("20 items / second * 1 h")?.conversion)
         #expect(count.output.hasSuffix(" items"), "got \(count.output)")
+        let days = try #require(UnitConversion.workOut("10000 hours / (8 hours / 1 day)")?.conversion)
+        #expect(days.output == "1,250 d", "got \(days.output)")
     }
 
     @Test(arguments: [

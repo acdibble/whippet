@@ -23,6 +23,9 @@ public enum QuantityExpression {
     struct Quantity {
         var value: Double
         var reading: UnitConversion.Reading?
+        /// For a plain number from like amounts in different units, such as `8 h / 1 day`, the rate it also reads as,
+        /// so it's a third alone but `10000 h / (8 h / 1 day)` is 1,250 days.
+        var ratio: UnitConversion.Reading?
     }
 
     /// Readings tried for every unit together, so text full of ambiguous units such as `m` stays quick.
@@ -153,6 +156,13 @@ public enum QuantityExpression {
     /// `lhs` and `rhs` combined, or nil when their units don't allow it. A plain number added to an amount takes its
     /// unit, as in `1 + 1 hogsheads`, and dividing by an amount makes a rate, as in `100 km / 2 h`.
     fileprivate static func apply(_ operation: Character, _ lhs: Quantity, _ rhs: Quantity) -> Quantity? {
+        // A ratio is a rate beside an amount, unless the rate doesn't fit, as in `$30/h / (8 h / 1 day)`.
+        if operation == "*" || operation == "/", lhs.ratio != nil || rhs.ratio != nil,
+            lhs.reading != nil || rhs.reading != nil,
+            let result = apply(operation, asRate(lhs), asRate(rhs))
+        {
+            return result
+        }
         guard let left = lhs.reading, let right = rhs.reading else {
             switch operation {
             case "+", "-", "*":
@@ -175,14 +185,29 @@ public enum QuantityExpression {
         case "*":
             return product(lhs, rhs)
         case "/":
-            // Like amounts divide to a plain number, as in `1 h / 30 min`.
+            // Like amounts divide to a plain number, as in `1 h / 30 min`, which is also a rate when their units
+            // differ, as in `8 h / 1 day`.
             if let value = value(of: rhs, in: left) {
-                return Quantity(value: lhs.value / value, reading: nil)
+                let unit = left.unit / right.unit
+                let ratio =
+                    left.counted == nil && unit != .none
+                    ? UnitConversion.Reading(unit: unit, per: right.unit) : nil
+                return Quantity(value: lhs.value / value, reading: nil, ratio: ratio)
             }
             return quotient(lhs, rhs)
         default:
             return nil
         }
+    }
+
+    /// A plain number that's a ratio as the rate it reads as, such as `8 h / 1 day` as 8 h/day, and anything else as
+    /// it is.
+    private static func asRate(_ quantity: Quantity) -> Quantity {
+        guard
+            let ratio = quantity.ratio,
+            let rate = try? PhysicalMeasurement(value: quantity.value, unit: .none).convert(to: ratio.unit)
+        else { return Quantity(value: quantity.value, reading: quantity.reading) }
+        return Quantity(value: rate.value, reading: ratio)
     }
 
     /// An amount's value in another reading's unit, when they measure the same thing.
@@ -242,16 +267,19 @@ public enum QuantityExpression {
     }
 
     /// A unit made by multiplying or dividing, in the unit of an amount it came from when it measures the same thing,
-    /// so `6 m2 / 2 m` is 3 m rather than 3 m²/m and `60 mph * 30 min` is 30 mi. Units that cancel leave a plain count.
+    /// so `60 mph * 30 min` is 30 mi rather than 30 mph·min. Units that cancel leave a plain count, or the one unit
+    /// left, so `6 m2 / 2 m` is 3 m and `10000 h / (8 h/day)` is 1,250 days.
     private static func simplified(
         _ measurement: PhysicalMeasurement,
         like readings: [UnitConversion.Reading]
     ) -> PhysicalMeasurement? {
         let units = readings.flatMap { reading in [reading.unit] + (reading.per.map { [reading.unit * $0] } ?? []) }
+        let isComposite = measurement.unit.symbol.contains { "*/^".contains($0) }
         let target =
             measurement.unit.dimension.isEmpty
             ? PhysicalUnit.none
-            : units.first { $0 != measurement.unit && $0.isDimensionallyEquivalent(to: measurement.unit) }
+            : isComposite
+                ? units.first { $0 != measurement.unit && $0.isDimensionallyEquivalent(to: measurement.unit) } : nil
         guard let target else { return measurement }
         return try? measurement.convert(to: target)
     }

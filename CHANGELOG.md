@@ -5,6 +5,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Dividing by a ratio of times, such as `10000 hours / (8 hours / 1 day)`, gives 1,250 days rather than 30,000 hours,
+  and amounts whose units cancel keep the unit that's left, such as days in `10000 h / (8 h/day)`.
+
 ## [1.8.3] - 2026-12-08
 
 ### Added
