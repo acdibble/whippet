@@ -5,6 +5,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.8.5] - 2026-12-17
+
 ### Fixed
 
 - A ratio of times stays a rate through more arithmetic, so `10000 h / ((8 h / 1 day) * 5)` is 250 days.
@@ -536,7 +538,8 @@ Tagged but never published, since notarization timed out; 0.2.0 was the first re
 - iCloud sync of clipboard history and pins across your Macs.
 - A Farsi translation.
 
-[Unreleased]: https://github.com/acdibble/whippet/compare/v1.8.4...HEAD
+[Unreleased]: https://github.com/acdibble/whippet/compare/v1.8.5...HEAD
+[1.8.5]: https://github.com/acdibble/whippet/compare/v1.8.4...v1.8.5
 [1.8.4]: https://github.com/acdibble/whippet/compare/v1.8.3...v1.8.4
 [1.8.3]: https://github.com/acdibble/whippet/compare/v1.8.2...v1.8.3
 [1.8.2]: https://github.com/acdibble/whippet/compare/v1.8.1...v1.8.2
